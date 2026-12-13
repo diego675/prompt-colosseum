@@ -1,7 +1,5 @@
 # ⚔️ Prompt Colosseum — La guerra de los prompts
 
-> Rama `colosseum` de este repositorio privado. En Vercel: Settings → Git → Production Branch = `colosseum`. Las claves de prueba están en `api/_lib/secrets.js` (repo privado); las variables de entorno de Vercel tienen prioridad.
-
 Escribes una idea (aunque sea mala). Nacen 100 prompts-criatura, cada una con 6 bloques de ADN
 (ROL, CONTEXTO, TAREA, EJEMPLOS, REGLAS, FORMATO). Pelean 1 contra 1 con un Juez, los perdedores mueren,
 los ganadores se cruzan (el hijo hereda los mejores bloques de papá y mamá) hasta que queda **un campeón**,
