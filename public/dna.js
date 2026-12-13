@@ -14,3 +14,11 @@ export const titleOf = (key) => BLOCKS.find((b) => b.key === key)?.title || key.
 export const avg = (blocks) => round1(blocks.reduce((n, b) => n + (Number(b.strength) || 0), 0) / (blocks.length || 1));
 export const compose = (blocks) => blocks.filter((b) => b.content).map((b) => `${titleOf(b.key)}\n${b.content}`).join('\n\n');
 export const slim = (c) => ({ id: c.id, style: c.style, blocks: c.blocks.map((b) => ({ key: b.key, content: b.content, strength: b.strength })) });
+
+/** Rareza por puntuación: define el aspecto de la criatura en la arena. */
+export function rarity(score) {
+  if (score >= 8) return { tier: 3, name: 'Legendaria' };
+  if (score >= 6.8) return { tier: 2, name: 'Épica' };
+  if (score >= 5.2) return { tier: 1, name: 'Rara' };
+  return { tier: 0, name: 'Común' };
+}

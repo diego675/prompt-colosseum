@@ -38,10 +38,10 @@ function finalize(res, pair, base) {
 }
 
 /** Reutilizable por /api/battle. Lanza error si el modelo falla (battle decide el respaldo). */
-export async function judgePairs({ idea, challenge, pairs, round = 1 }) {
+export async function judgePairs({ idea, challenge, pairs, round = 1, strictness = 'normal' }) {
   const body = pairs.map((p, i) => `<combate pair="${i}">\n<criatura id="${p.a.id}" lado="A">\n${blocksForJudge(p.a.blocks)}\n</criatura>\n<criatura id="${p.b.id}" lado="B">\n${blocksForJudge(p.b.blocks)}\n</criatura>\n</combate>`).join('\n');
   const raw = await askJSON({
-    system: SYSTEM,
+    system: SYSTEM + (strictness === 'implacable' ? '\nSEVERIDAD: implacable. Penaliza con dureza cualquier ambigüedad, relleno o hueco; casi nadie merece más de 8.' : strictness === 'indulgente' ? '\nSEVERIDAD: indulgente. Premia el esfuerzo y el potencial; puntúa con generosidad razonable.' : ''),
     user: `<desafio nivel="${str(challenge?.level, 12)}">${str(challenge?.text, 300)}</desafio>\n<idea>${str(idea, 400)}</idea>\n${body}`,
     maxTokens: 700 * pairs.length + 200,
     temperature: 0.3,
@@ -56,12 +56,12 @@ export async function judgePairs({ idea, challenge, pairs, round = 1 }) {
 
 export const cleanCreature = (c) => ({ id: int(c?.id, 1, 100000, 0), style: str(c?.style, 24), blocks: normBlocks(c?.blocks) });
 
-export async function run({ idea, challenge, pairs, round }, { demo }) {
+export async function run({ idea, challenge, pairs, round, strictness }, { demo }) {
   const list = (Array.isArray(pairs) ? pairs : []).slice(0, 3).map((p) => ({ a: cleanCreature(p?.a), b: cleanCreature(p?.b) })).filter((p) => p.a.id && p.b.id);
   if (!list.length) throw Object.assign(new Error('Sin combates.'), { status: 400, expose: true });
   const ch = { level: str(challenge?.level, 12), text: str(challenge?.text, 300) };
   if (demo) return { results: list.map((p, i) => ({ pair: i, ...heuristicJudge(p.a, p.b, ch, `${round}|${i}`, 'demo') })) };
-  const results = await judgePairs({ idea, challenge: ch, pairs: list, round });
+  const results = await judgePairs({ idea, challenge: ch, pairs: list, round, strictness });
   return { results: results.map((r, i) => ({ pair: i, ...r })) };
 }
 export default route('critic', run);

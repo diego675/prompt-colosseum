@@ -1,24 +1,29 @@
-// Interfaz en vivo: arena, escenario de batalla, cruces, historial. Todo con h(); sin innerHTML.
-import { h, $, clear, fmt1 } from './util.js';
-import { BLOCKS, colorOf } from './dna.js';
+// Interfaz en vivo: arena, batalla por bloques (radar, barras de vida, narrador), cruces, historial y cementerio.
+import { h, $, clear, fmt1, sleep, clamp } from './util.js';
+import { BLOCKS, colorOf, rarity, titleOf } from './dna.js';
 import { openViewer } from './viewer.js';
 import { icon } from './icons.js';
+import { radar, evolution } from './charts.js';
+import { getCfg } from './config.js';
+import { sfx } from './sfx.js';
 
 export function mountUI(war) {
   const dead = new Set();
   const cards = new Map();
   let filter = 'todas';
+  let token = 0; // invalida animaciones de batallas anteriores
   const S = () => war.state;
   const open = (id) => { const c = war.getCreature(id); if (c) openViewer(c, war.getCreature); };
+  const RC = (score) => `r${rarity(score).tier}`;
 
   function dna(blocks) {
     return h('span', { class: 'dna' }, blocks.map((b) => h('i', { vars: { '--c': colorOf(b.key), '--h': `${Math.max(8, b.strength * 10)}%` } })));
   }
   function card(c) {
-    const el = h('button', { type: 'button', class: 'cr' + (c.parents ? ' kid' : ''), 'data-id': c.id, 'aria-label': `Criatura ${c.id}`, onclick: () => open(c.id) },
+    const el = h('button', { type: 'button', class: `cr ${RC(c.score)}` + (c.parents ? ' kid' : ''), 'data-id': c.id, 'aria-label': `Criatura ${c.id}`, onclick: () => open(c.id) },
       h('span', { class: 'cr-top' }, h('span', { class: 'cr-id', text: `#${c.id}` }), h('span', { class: 'cr-sc', text: fmt1(c.score) })),
       dna(c.blocks),
-      h('span', { class: 'cr-meta', text: c.style || 'híbrido' }));
+      h('span', { class: 'cr-meta', text: `${rarity(c.score).name} · ${c.style || 'híbrido'}` }));
     cards.set(c.id, el);
     if (dead.has(c.id)) el.classList.add('dead');
     return el;
@@ -28,17 +33,18 @@ export function mountUI(war) {
     if (!el) return;
     el.querySelector('.cr-sc').textContent = fmt1(c.score);
     el.querySelector('.dna').replaceWith(dna(c.blocks));
+    el.querySelector('.cr-meta').textContent = `${rarity(c.score).name} · ${c.style || 'híbrido'}`;
+    el.className = el.className.replace(/\br\d\b/, RC(c.score));
     el.setAttribute('aria-label', `Criatura ${c.id}${dead.has(c.id) ? ' caída' : ''}`);
   }
-  function applyFilter() {
-    for (const [id, el] of cards) el.hidden = filter === 'vivas' ? dead.has(id) : filter === 'caidas' ? !dead.has(id) : false;
-  }
+  function applyFilter() { for (const [id, el] of cards) el.hidden = filter === 'vivas' ? dead.has(id) : filter === 'caidas' ? !dead.has(id) : false; }
   function syncGrid() {
-    const g = $('#grid');
-    const st = S();
+    const g = $('#grid'), st = S();
     if (!st || !st.creatures.length) { cards.clear(); clear(g).append(h('p', { class: 'empty', text: 'Todavía no ha nacido nadie.' })); return; }
     if (g.querySelector('.empty')) clear(g);
-    for (const c of st.creatures) if (!cards.has(c.id)) g.append(card(c));
+    let born = false;
+    for (const c of st.creatures) if (!cards.has(c.id)) { g.append(card(c)); born = true; }
+    if (born) sfx.born();
     applyFilter();
   }
   function count() {
@@ -56,14 +62,15 @@ export function mountUI(war) {
     }
     $('#progBar').style.width = `${Math.min(100, p)}%`;
   }
-  const PHASES = { analyst: 'El Reclutador estudia tu idea…', spawn: 'El Creador y el Entrenador hacen nacer a las criaturas…', fight: 'Guerra en marcha', polish: 'El Doctor pule al campeón y lo examina…', done: '¡Tenemos campeón!' };
-  const PHASE_IC = { analyst: 'search', spawn: 'egg', fight: 'swords', polish: 'pulse', done: 'trophy' };
+  const PHASES = { analyst: 'El Reclutador estudia tu idea…', spawn: 'El Creador y el Entrenador hacen nacer a las criaturas…', fight: 'Guerra en marcha', polish: 'El Doctor escribe la Biblia del campeón y lo examina…', done: '¡Tenemos campeón!' };
+  const PHASE_IC = { analyst: 'search', spawn: 'egg', fight: 'swords', polish: 'book', done: 'trophy' };
   function phase() {
     const st = S();
     if (!st) return;
     let t = PHASES[st.phase] || '';
     if (st.phase === 'fight') t = st.phaseDetail === 'cross' ? `Ronda ${st.round}: los ganadores se cruzan…` : `Ronda ${st.round} · desafío ${st.challenge ? st.challenge.level : ''}`;
     $('#phaseText').textContent = t;
+    $('#hud').classList.toggle('fin', st.phase === 'done');
     clear($('#phaseIc')).append(icon(st.phaseDetail === 'cross' && st.phase === 'fight' ? 'merge' : PHASE_IC[st.phase] || 'bolt', 18));
     const bits = [];
     if (st.analysis) bits.push(st.analysis.battleType);
@@ -73,48 +80,110 @@ export function mountUI(war) {
     pauseBtn();
   }
   function pauseBtn() {
-    const st = S();
-    const b = $('#pauseBtn');
+    const st = S(), b = $('#pauseBtn');
     if (!st) return;
     b.hidden = st.phase === 'done';
     const resume = !war.running || war.paused;
     clear(b).append(icon(resume ? 'play' : 'pause', 18), !war.running ? 'Reanudar' : war.paused ? 'Continuar' : 'Pausar');
   }
 
+  // ── Escenario de batalla ──
   function fighter(c, side, score) {
-    return h('div', { class: 'fighter' + (side === 'B' ? ' b' : ''), 'data-side': side },
-      h('div', { class: 'f-head' }, h('span', { class: 'f-id', text: `#${c.id}` }), h('span', { class: 'f-sc', text: score == null ? '?' : fmt1(score) })),
-      h('div', { class: 'f-style', text: c.parents ? `híbrido de #${c.parents[0]} + #${c.parents[1]}` : c.style || '' }),
-      c.blocks.map((b) => h('div', { class: 'f-row', vars: { '--c': colorOf(b.key), '--w': `${b.strength * 10}%` } },
-        h('div', { class: 'f-lab' }, icon(b.key, 12), h('span', { text: BLOCKS.find((x) => x.key === b.key).title }), h('b', { text: fmt1(b.strength) })),
-        h('div', { class: 'f-bar' }, h('i')))),
-      h('div', { class: 'mark', text: '' }));
+    const r = rarity(c.score);
+    return h('div', { class: `fighter ${RC(c.score)}` + (side === 'B' ? ' b' : ''), 'data-side': side },
+      h('div', { class: 'f-head' }, h('span', { class: 'f-id', text: `#${c.id}` }), h('span', { class: 'f-sc', text: score == null ? '…' : fmt1(score) })),
+      h('div', { class: 'f-rar' }, icon('star', 12), h('span', { text: r.name }), h('span', { class: 'f-style', text: c.parents ? `híbrido #${c.parents[0]}+#${c.parents[1]}` : c.style || '' })),
+      h('div', { class: 'hp' }, h('i')),
+      h('div', { class: 'mark' }));
+  }
+  function panel(a, b) {
+    const rows = BLOCKS.map((bl) => h('div', { class: 'tug', 'data-k': bl.key, vars: { '--c': bl.color } },
+      h('span', { class: 'tv a', text: '' }),
+      h('span', { class: 'tb a' }, h('i')),
+      h('span', { class: 'ti', title: bl.title }, icon(bl.key, 16)),
+      h('span', { class: 'tb b' }, h('i')),
+      h('span', { class: 'tv b', text: '' })));
+    return h('div', { class: 'panel' },
+      h('div', { class: 'rd-wrap' }, radar([{ blocks: a.blocks, cls: 'a' }, { blocks: b.blocks, cls: 'b' }], { labels: false }), h('div', { class: 'rd-key' }, h('span', { class: 'ka', text: `#${a.id}` }), h('span', { class: 'kb', text: `#${b.id}` }))),
+      h('div', { class: 'tugs' }, rows));
   }
   function stage(a, b, scoreA, scoreB, tag, finished) {
     const st = clear($('#stage'));
     st.classList.toggle('done', !!finished);
-    st.append(h('div', { class: 'tag', text: tag }), fighter(a, 'A', scoreA), fighter(b, 'B', scoreB), h('div', { class: 'vs', text: 'VS' }));
+    st.append(h('div', { class: 'tag', text: tag }), fighter(a, 'A', scoreA), fighter(b, 'B', scoreB), h('div', { class: 'vs', text: 'VS' }), panel(a, b));
     return st;
   }
+  const narr = (text, kind = '') => {
+    const n = $('#narr');
+    if (!getCfg().narrator || !text) { n.hidden = true; return; }
+    n.hidden = false; n.className = `narr ${kind}`;
+    clear(n).append(icon('megaphone', 18), h('span', { text }));
+  };
 
   function onPending({ pair, challenge }) {
+    token++;
     const a = war.getCreature(pair[0]), b = war.getCreature(pair[1]);
     stage(a, b, null, null, `Ronda ${S().round} · ${challenge.level}`, false);
-    cards.get(a.id)?.classList.add('hot');
-    cards.get(b.id)?.classList.add('hot');
+    cards.get(a.id)?.classList.add('hot'); cards.get(b.id)?.classList.add('hot');
     const v = $('#verdict');
     v.hidden = false;
     clear(v).append(h('div', { class: 'v-title' }, icon('scale', 20), h('span', { text: 'El Juez está deliberando…' }), h('span', { class: `badge l-${challenge.level}`, text: challenge.level })), h('p', { class: 'v-ch', text: challenge.text }));
+    narr(`Se enfrentan la #${a.id} y la #${b.id}. Desafío ${challenge.level}.`);
+    sfx.hit();
   }
 
-  function onBattle(ev) {
+  function commentary(ev, a, b) {
+    const w = ev.winnerId === a.id ? a : b, l = ev.winnerId === a.id ? b : a;
+    const ws = ev.winnerId === a.id ? ev.scoreA : ev.scoreB, ls = ev.winnerId === a.id ? ev.scoreB : ev.scoreA;
+    if (ev.cheat) return [`¡Trampa detectada! La #${l.id} intentó manipular al Juez y queda descalificada.`, 'bad'];
+    const best = BLOCKS.map((bl) => ({ k: bl.key, d: Math.abs((ev.blocksA?.[bl.key] ?? 0) - (ev.blocksB?.[bl.key] ?? 0)) })).sort((x, y) => y.d - x.d)[0];
+    if (ev.streak >= 4) return [`¡Racha de ${ev.streak} victorias para la #${w.id}! Nadie la detiene.`, 'hot'];
+    if (Math.abs(ws - ls) < 0.4) return [`¡Por un pelo! La #${w.id} se lleva el combate por solo ${fmt1(ws - ls)} puntos.`, 'hot'];
+    const wStart = ev.winnerId === a.id ? ev.startA : ev.startB, lStart = ev.winnerId === a.id ? ev.startB : ev.startA;
+    if (wStart + 1.2 < lStart) return [`¡Sorpresa! La #${w.id} nació más débil y derrota a la #${l.id}.`, 'hot'];
+    if (best && best.d >= 2) return [`¡Golpe crítico de ${titleOf(best.k)}! (+${fmt1(best.d)}) decide el combate: gana la #${w.id}.`, 'hot'];
+    return [`La #${w.id} gana ${fmt1(ws)} a ${fmt1(ls)} y la #${l.id} cae.`, ''];
+  }
+
+  async function onBattle(ev) {
+    const my = ++token;
     const a = war.getCreature(ev.aId), b = war.getCreature(ev.bId);
-    const st = stage(a, b, ev.scoreA, ev.scoreB, `Ronda ${ev.round} · ${ev.level}`, true);
+    const st = stage(a, b, null, null, `Ronda ${ev.round} · ${ev.level}`, false);
     const [wSide, lSide] = ev.winnerId === a.id ? ['A', 'B'] : ['B', 'A'];
-    const w = st.querySelector(`[data-side="${wSide}"]`), l = st.querySelector(`[data-side="${lSide}"]`);
+    const el = (side) => st.querySelector(`[data-side="${side}"]`);
+    const w = el(wSide), l = el(lSide);
+    const dwell = ({ epico: 1800, normal: 750, turbo: 40 }[S().speed]) || 750;
+    const step = dwell <= 60 ? 0 : clamp(dwell / 9, 30, 220);
+    const rows = [...st.querySelectorAll('.tug')];
+    const hp = { A: el('A').querySelector('.hp i'), B: el('B').querySelector('.hp i') };
+    const wScore = wSide === 'A' ? ev.scoreA : ev.scoreB, lScore = wSide === 'A' ? ev.scoreB : ev.scoreA;
+    const wFinal = clamp(55 + (wScore - lScore) * 4, 40, 100);
+    const show = (row, i) => {
+      const k = row.dataset.k;
+      const va = Number(ev.blocksA?.[k] ?? 0), vb = Number(ev.blocksB?.[k] ?? 0);
+      row.querySelector('.tb.a i').style.setProperty('--w', `${va * 10}%`);
+      row.querySelector('.tb.b i').style.setProperty('--w', `${vb * 10}%`);
+      row.querySelector('.tv.a').textContent = fmt1(va);
+      row.querySelector('.tv.b').textContent = fmt1(vb);
+      row.classList.add(va >= vb ? 'lead-a' : 'lead-b', 'shown');
+      if (Math.abs(va - vb) >= 2) { row.classList.add('crit'); sfx.hit(); }
+      const t = (i + 1) / rows.length;
+      hp[wSide].style.setProperty('--w', `${100 - (100 - wFinal) * t}%`);
+      hp[lSide].style.setProperty('--w', `${100 - 100 * t}%`);
+    };
+    sfx.clash();
+    if (step) for (let i = 0; i < rows.length; i++) { await sleep(step); if (my !== token) return; show(rows[i], i); }
+    else rows.forEach(show);
+    if (my !== token) return;
+    // Resultado
+    st.classList.add('done');
+    st.querySelectorAll('.f-sc').forEach((n, i) => { n.textContent = fmt1(i === 0 ? ev.scoreA : ev.scoreB); });
     w.classList.add('win'); l.classList.add('lose');
     w.querySelector('.mark').append(icon('trophy', 16), 'GANA');
     l.querySelector('.mark').append(icon('skull', 16), 'MUERE');
+    sfx.ko();
+    const [text, kind] = commentary(ev, a, b);
+    narr(text, kind);
     const v = $('#verdict');
     v.hidden = false;
     const judgeBadge = ev.judge === 'demo' ? h('span', { class: 'badge warn', text: 'Modo demostración' }) : ev.judge === 'respaldo' ? h('span', { class: 'badge warn', text: 'Juez de respaldo' }) : null;
@@ -125,25 +194,22 @@ export function mountUI(war) {
     const lc = cards.get(ev.loserId);
     if (lc) { lc.classList.add('dead'); lc.classList.remove('hot'); }
     cards.get(ev.winnerId)?.classList.remove('hot');
-    refreshCard(war.getCreature(ev.winnerId));
-    refreshCard(war.getCreature(ev.loserId));
-    applyFilter();
-    count();
-    lists();
+    refreshCard(war.getCreature(ev.winnerId)); refreshCard(war.getCreature(ev.loserId));
+    applyFilter(); count(); lists();
   }
 
+  // ── Cruces, listas, curva, cementerio ──
   function chips(blocks, pick, dimIf) {
-    return h('div', { class: 'chips6' }, blocks.map((b) => h('div', { class: 'cb' + (dimIf(b) ? ' dim' : '') + (pick && b.from === 'mut' ? ' mut' : ''), vars: { '--c': colorOf(b.key) }, title: BLOCKS.find((x) => x.key === b.key).title, text: pick ? (b.from === 'A' ? 'P' : b.from === 'B' ? 'M' : '✦') : fmt1(b.strength) })));
+    return h('div', { class: 'chips6' }, blocks.map((b) => h('div', { class: 'cb' + (dimIf(b) ? ' dim' : '') + (pick && b.from === 'mut' ? ' mut' : ''), vars: { '--c': colorOf(b.key) }, title: titleOf(b.key), text: pick ? (b.from === 'A' ? 'P' : b.from === 'B' ? 'M' : '✦') : fmt1(b.strength) })));
   }
   function crossings() {
-    const box = $('#crossList');
-    const st = S();
+    const box = $('#crossList'), st = S();
     clear(box);
-    if (!st || !st.crossings.length) { box.append(h('p', { class: 'empty', text: 'Cuando una ronda deja 5 o más ganadores, se cruzan y nacen hijos con bloques de papá y mamá.' })); return; }
+    if (!st || !st.crossings.length) { box.append(h('p', { class: 'empty', text: 'Cuando una ronda deja varios ganadores, se cruzan y nacen hijos con bloques de papá y mamá.' })); return; }
     for (const x of st.crossings.slice(0, 8)) {
       const f = war.getCreature(x.parents[0]), m = war.getCreature(x.parents[1]);
       box.append(h('div', { class: 'cross' },
-        h('h4', {}, 'Hijo de ', h('b', { text: `#${x.parents[0]} + #${x.parents[1]}` }), ` → #${x.childId}`),
+        h('h4', {}, icon('merge', 18), 'Hijo de ', h('b', { text: `#${x.parents[0]} + #${x.parents[1]}` }), ` → #${x.childId}`),
         f ? [h('div', { class: 'row-l', text: `Papá #${f.id}` }), chips(f.blocks.map((b, i) => ({ ...b, from: x.blocks[i].from })), false, (b) => b.from !== 'A')] : null,
         m ? [h('div', { class: 'row-l', text: `Mamá #${m.id}` }), chips(m.blocks.map((b, i) => ({ ...b, from: x.blocks[i].from })), false, (b) => b.from !== 'B')] : null,
         h('div', { class: 'arrow' }, icon('down', 22)),
@@ -158,40 +224,59 @@ export function mountUI(war) {
     if (!st) return;
     const top = st.creatures.filter((c) => !dead.has(c.id)).sort((a, b) => b.score - a.score).slice(0, 8);
     if (!top.length) rank.append(h('li', { class: 'empty', text: 'Sin datos todavía.' }));
-    for (const c of top) rank.append(h('li', {}, h('button', { type: 'button', onclick: () => open(c.id) },
-      h('b', { text: `Criatura #${c.id}` }), `: empezó en ${fmt1(c.startScore)}/10, ganó ${c.wins} ${c.wins === 1 ? 'batalla' : 'batallas'}, ahora va en `, h('b', { text: `${fmt1(c.score)}/10` }))));
+    for (const c of top) rank.append(h('li', {}, h('button', { type: 'button', class: RC(c.score), onclick: () => open(c.id) },
+      h('b', { text: `Criatura #${c.id}` }), ` (${rarity(c.score).name}): empezó en ${fmt1(c.startScore)}/10, ganó ${c.wins} ${c.wins === 1 ? 'batalla' : 'batallas'}, ahora va en `, h('b', { text: `${fmt1(c.score)}/10` }))));
     if (!st.feed.length) feed.append(h('li', { class: 'empty', text: 'Sin combates todavía.' }));
     for (const f of st.feed.slice(0, 12)) feed.append(h('li', {}, h('span', { class: 'w', text: `#${f.win}` }), ` venció a #${f.lose} (ronda ${f.round}). ${f.reason}`));
+  }
+  function evo() {
+    const st = S(), box = clear($('#evo'));
+    if (!st || !st.curve || !st.curve.length) { box.append(h('p', { class: 'empty', text: 'La curva aparece cuando termina la primera ronda.' })); return; }
+    box.append(evolution(st.curve), h('div', { class: 'ev-key' }, h('span', { class: 'k1', text: 'Mejor criatura' }), h('span', { class: 'k2', text: 'Media de las vivas' })));
+  }
+  function tombs() {
+    const st = S(), box = clear($('#tombs'));
+    const gone = st ? st.creatures.filter((c) => !c.alive).sort((a, b) => (b.diedRound || 0) - (a.diedRound || 0)).slice(0, 24) : [];
+    if (!gone.length) { box.append(h('p', { class: 'empty', text: 'Nadie ha caído todavía.' })); return; }
+    for (const c of gone) {
+      const last = c.history[c.history.length - 1];
+      box.append(h('button', { type: 'button', class: 'tomb', onclick: () => open(c.id) },
+        h('span', { class: 'tomb-ic' }, icon('tomb', 22)),
+        h('b', { text: `#${c.id}` }), h('small', { text: `${c.style || 'híbrido'} · ronda ${c.diedRound ?? '?'} · ${c.wins}V` }),
+        h('span', { class: 'epi', text: last ? `«${last.reason.length > 90 ? last.reason.slice(0, 88) + '…' : last.reason}»` : '' })));
+    }
   }
 
   function full() {
     const st = S();
+    token++;
     cards.clear(); dead.clear(); clear($('#grid'));
     $('#hud').hidden = !st;
     if (!st) {
       $('#grid').append(h('p', { class: 'empty', text: 'Todavía no ha nacido nadie.' }));
-      clear($('#stage')).append(h('div', { class: 'stage-empty', id: 'stageEmpty', text: 'Aquí pelean las criaturas. Pulsa «¡Que empiece la guerra!».' }));
-      $('#verdict').hidden = true; $('#campeon').hidden = true;
-      crossings(); lists();
+      clear($('#stage')).append(h('div', { class: 'stage-empty', id: 'stageEmpty' }, icon('swords', 34), h('p', { text: 'Aquí pelean las criaturas. Pulsa «¡Que empiece la guerra!».' })));
+      $('#verdict').hidden = true; $('#campeon').hidden = true; $('#narr').hidden = true;
+      crossings(); lists(); evo(); tombs();
       return;
     }
     for (const c of st.creatures) if (!c.alive) dead.add(c.id);
-    syncGrid(); crossings(); lists(); phase();
+    syncGrid(); crossings(); lists(); evo(); tombs(); phase();
     $('#notice').hidden = true;
   }
 
   war.on((type, d) => {
     if (type === 'init' || type === 'reset') full();
-    else if (type === 'phase' || type === 'round' || type === 'analysis' || type === 'roundEnd' || type === 'speed') { phase(); if (type === 'roundEnd') lists(); }
+    else if (type === 'phase' || type === 'round' || type === 'analysis' || type === 'speed') phase();
+    else if (type === 'roundEnd') { phase(); lists(); evo(); tombs(); }
     else if (type === 'spawn') { syncGrid(); count(); phase(); }
     else if (type === 'pending') onPending(d);
     else if (type === 'battle') onBattle(d);
-    else if (type === 'cross') { syncGrid(); count(); crossings(); phase(); }
+    else if (type === 'cross') { syncGrid(); count(); crossings(); sfx.cross(); phase(); }
     else if (type === 'paused' || type === 'resumed') { $('#notice').hidden = true; pauseBtn(); }
     else if (type === 'notice') notice(d, false);
     else if (type === 'error') { notice(`Se detuvo: ${d}. Tu guerra está guardada: pulsa «Reanudar».`, true); pauseBtn(); }
-    else if (type === 'exam') { const v = clear($('#verdict')); v.hidden = false; v.append(h('div', { class: 'v-title' }, icon('pulse', 20), 'Examen final: pulido contra original'), h('p', { text: d.reason })); count(); }
-    else if (type === 'done') { count(); phase(); }
+    else if (type === 'exam') { const v = clear($('#verdict')); v.hidden = false; v.append(h('div', { class: 'v-title' }, icon('book', 20), 'Examen final: la Biblia contra el original'), h('p', { text: d.reason })); narr(d.polWon ? 'El Doctor lo logró: la versión Biblia derrota al original.' : 'El original resistió al examen final.', 'hot'); count(); }
+    else if (type === 'done') { count(); phase(); tombs(); evo(); }
   });
   function notice(msg, err) { const n = $('#notice'); n.hidden = !msg; n.textContent = msg || ''; n.classList.toggle('err', !!err); }
 

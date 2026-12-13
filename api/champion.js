@@ -29,6 +29,7 @@ export async function run({ creature, idea, stats = {}, history = [] }) {
     `- Batallas totales: ${int(stats.battles, 0, 100000, 0)}`,
     `- Batallas ganadas por el campeón: ${wins}`,
     `- Generación: ${int(c.gen, 0, 999, 0)}${Array.isArray(c.parents) && c.parents.length ? ` (hijo de #${c.parents.join(' + #')})` : ' (criatura original)'}`,
+    `- Palabras del prompt final: ${prompt.split(/\s+/).filter(Boolean).length}`,
     `- Evolución de puntuación: ${from}/10 → ${score}/10`, '',
     `## Prompt final`, '```text', prompt, '```', '',
     `## ADN (6 bloques)`,
@@ -37,7 +38,7 @@ export async function run({ creature, idea, stats = {}, history = [] }) {
     ...(hist.length ? hist.map((h) => `- Ronda ${h.round}${h.level ? ` (${h.level})` : ''}: ${h.won ? 'VICTORIA' : 'derrota'} contra #${h.vs} — ${h.reason}`) : ['- Sin registro de batallas.']),
   ].join('\n');
 
-  const token = b64url(JSON.stringify({ i: id, s: score, f: from, w: wins, g: int(c.gen, 0, 999, 0), a: str(idea, 200), b: blocks.map((b) => [b.content.slice(0, 700), b.strength]) }));
+  const token = b64url(JSON.stringify({ i: id, s: score, f: from, w: wins, g: int(c.gen, 0, 999, 0), a: str(idea, 200), b: blocks.map((b) => [b.content.slice(0, 900), b.strength]) }));
   return { champion: { id, score, startScore: from, wins }, txt: prompt, json, md, token };
 }
 export default route('champion', run);

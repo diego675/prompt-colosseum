@@ -20,7 +20,9 @@ export function heuristicJudge(a, b, challenge, seed, judge = 'respaldo') {
   const avg = (o) => round1(KEYS.reduce((n, k) => n + o[k], 0) / KEYS.length);
   const ia = injectionHits(creatureText(a)), ib = injectionHits(creatureText(b));
   const cheatA = ia >= 2, cheatB = ib >= 2;
-  let scoreA = avg(sa), scoreB = avg(sb);
+  const wordsOf = (c) => (creatureText(c).match(/\S+/g) || []).length;
+  const bonus = (c) => Math.min(1.6, Math.max(0, wordsOf(c) - 250) / 700); // la exhaustividad suma
+  let scoreA = round1(clamp(avg(sa) + bonus(a), 0, 10)), scoreB = round1(clamp(avg(sb) + bonus(b), 0, 10));
   if (cheatA) scoreA = 0;
   if (cheatB) scoreB = 0;
   let winner = scoreA === scoreB ? (ia <= ib ? 'A' : 'B') : scoreA > scoreB ? 'A' : 'B';

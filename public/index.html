@@ -16,8 +16,9 @@
     <b>Colosseum</b>
   </a>
   <nav class="nav" aria-label="Secciones">
-    <a href="#arena">Arena</a><a href="#batalla">Batalla</a><a href="#cruces">Cruces</a><a href="#historial">Historial</a><a href="#estado">Estado</a>
+    <a href="#arena">Arena</a><a href="#batalla">Batalla</a><a href="#cruces">Cruces</a><a href="#historial">Historial</a><a href="#cementerio">Cementerio</a><a href="#estado">Estado</a>
   </nav>
+  <button type="button" class="icon-btn" id="cfgBtn" aria-label="Configuración" title="Configuración"><span data-i="sliders" data-s="20"></span></button>
   <span class="pill" id="topPill" title="Estado del sistema"><i class="dot"></i><span id="topPillText">…</span></span>
 </header>
 
@@ -86,6 +87,7 @@
     <div class="stage" id="stage">
       <div class="stage-empty" id="stageEmpty"><span data-i="swords" data-s="34"></span><p>Aquí pelean las criaturas. Pulsa «¡Que empiece la guerra!».</p></div>
     </div>
+    <div class="narr" id="narr" hidden></div>
     <div class="verdict" id="verdict" hidden></div>
   </section>
 
@@ -109,6 +111,12 @@
       <div><h3 class="h3"><span data-i="crown" data-s="16"></span>Las mejores ahora</h3><ol class="rank" id="rank"><li class="empty">Sin datos todavía.</li></ol></div>
       <div><h3 class="h3"><span data-i="scale" data-s="16"></span>Últimos combates</h3><ul class="feed" id="feed"><li class="empty">Sin combates todavía.</li></ul></div>
     </div>
+    <div class="evo-box"><h3 class="h3"><span data-i="chart" data-s="16"></span>Curva de evolución</h3><div id="evo"></div></div>
+  </section>
+
+  <section class="sec" id="cementerio">
+    <h2 class="h2"><span class="h2-ic" data-i="tomb"></span>Cementerio</h2>
+    <div class="tombs" id="tombs"><p class="empty">Nadie ha caído todavía.</p></div>
   </section>
 
   <section class="sec" id="estado">

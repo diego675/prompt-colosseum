@@ -29,11 +29,11 @@ export function normalize(raw, idea) {
   };
 }
 
-export async function run({ idea }, { demo }) {
+export async function run({ idea, kind }, { demo }) {
   const clean = str(idea, 1500);
   if (clean.length < 3) throw Object.assign(new Error('Escribe una idea primero.'), { status: 400, expose: true });
   if (demo) return { analysis: normalize(null, clean) };
-  const raw = await askJSON({ system: SYSTEM, user: `<idea>\n${clean}\n</idea>`, maxTokens: 1200, temperature: 0.5 });
+  const raw = await askJSON({ system: SYSTEM, user: `<idea>\n${clean}\n</idea>${kind ? `\nTipo de prompt deseado: ${str(kind, 30)}` : ''}`, maxTokens: 1200, temperature: 0.5 });
   return { analysis: normalize(raw, clean) };
 }
 export default route('analyst', run);

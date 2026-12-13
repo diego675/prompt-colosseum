@@ -3,6 +3,7 @@ import { h, $, clear, fmt1, download, copyText, toast, b64urlDecode } from './ut
 import { BLOCKS, KEYS, compose, titleOf, colorOf } from './dna.js';
 import { bricks } from './viewer.js';
 import { icon } from './icons.js';
+import { radar, lineage } from './charts.js';
 
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -13,16 +14,21 @@ function confetti() {
 }
 
 /** data: {id,score,startScore,wins,gen,idea,blocks[{key,content,strength,from?}],txt,json,md,token,parents?} */
-export function showChampion(data, { shared = false, celebrate = true } = {}) {
+export function showChampion(data, { shared = false, celebrate = true, getCreature = null } = {}) {
   const box = clear($('#campeon'));
   const link = `${location.origin}${location.pathname}#/c/${data.token}`;
   const base = `campeon-${data.id}`;
   const card = h('div', { class: 'champ-card' }, h('div', { class: 'champ-in' },
     h('div', { class: 'trophy' }, icon('trophy', 44)),
     h('h2', { class: 'champ-title', text: `CAMPEÓN #${data.id} - ${fmt1(data.score)}/10` }),
+    h('div', { class: 'stats' }, h('span', {}, icon('book', 16), `${data.words || (data.txt.match(/\S+/g) || []).length} palabras`), h('span', {}, icon('swords', 16), `${data.wins} victorias`), h('span', {}, icon('dna', 16), `generación ${data.gen}`), h('span', {}, icon('star', 16), data.score >= 8 ? 'Legendaria' : 'Épica')),
     h('p', { class: 'champ-sub', text: `Subió de ${fmt1(data.startScore)}/10 a ${fmt1(data.score)}/10 · ${data.wins} ${data.wins === 1 ? 'batalla ganada' : 'batallas ganadas'} · generación ${data.gen}` }),
     h('div', { class: 'champ-grid' },
-      h('div', {}, h('h3', { class: 'h3', text: 'Su ADN (6 bloques)' }), ...bricks(data.blocks, data.parents ? { parents: data.parents } : null)),
+      h('div', {},
+        h('h3', { class: 'h3' }, icon('radar', 16), 'Su ADN (6 bloques)'),
+        h('div', { class: 'v-radar' }, radar([{ blocks: data.blocks, cls: 'a' }], { labels: true })),
+        ...bricks(data.blocks, data.parents ? { parents: data.parents } : null),
+        getCreature && data.parents ? [h('h3', { class: 'h3' }, icon('tree', 16), 'Árbol genealógico'), h('div', { class: 'tree-box' }, lineage(getCreature, data.id, 3))] : null),
       h('div', {},
         h('h3', { class: 'h3', text: 'Prompt final, listo para pegar' }),
         h('pre', { class: 'prompt-box', text: data.txt }),
@@ -44,7 +50,7 @@ export function showChampion(data, { shared = false, celebrate = true } = {}) {
 
 /** Convierte el estado final de la guerra en datos de pantalla. */
 export function fromWar(s, c) {
-  return { id: c.id, score: s.final.score, startScore: c.startScore, wins: c.wins, gen: c.gen, parents: c.parents, idea: s.idea, blocks: c.blocks, txt: s.pack.txt, json: s.pack.json, md: s.pack.md, token: s.pack.token };
+  return { words: s.final.words, id: c.id, score: s.final.score, startScore: c.startScore, wins: c.wins, gen: c.gen, parents: c.parents, idea: s.idea, blocks: c.blocks, txt: s.pack.txt, json: s.pack.json, md: s.pack.md, token: s.pack.token };
 }
 
 /** Reconstruye un campeón desde el enlace compartido (#/c/<token>). */

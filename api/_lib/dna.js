@@ -1,11 +1,11 @@
 // ADN de una criatura: 6 bloques con color y fuerza. Todo lo que es "forma" de un prompt vive aquí.
 export const BLOCKS = [
-  { key: 'rol', title: 'ROL', color: '#ff8a1f', max: 400 },
-  { key: 'contexto', title: 'CONTEXTO', color: '#b79cff', max: 800 },
-  { key: 'tarea', title: 'TAREA', color: '#7b3fe4', max: 900 },
-  { key: 'ejemplos', title: 'EJEMPLOS', color: '#d63cff', max: 1400 },
-  { key: 'reglas', title: 'REGLAS', color: '#2ee59d', max: 900 },
-  { key: 'formato', title: 'FORMATO', color: '#3b9eff', max: 700 },
+  { key: 'rol', title: 'ROL', color: '#ff8a1f', max: 1500 },
+  { key: 'contexto', title: 'CONTEXTO', color: '#b79cff', max: 3500 },
+  { key: 'tarea', title: 'TAREA', color: '#7b3fe4', max: 5000 },
+  { key: 'ejemplos', title: 'EJEMPLOS', color: '#d63cff', max: 6000 },
+  { key: 'reglas', title: 'REGLAS', color: '#2ee59d', max: 4000 },
+  { key: 'formato', title: 'FORMATO', color: '#3b9eff', max: 3000 },
 ];
 export const KEYS = BLOCKS.map((b) => b.key);
 export const STYLES = ['agresivo', 'creativo', 'estricto', 'minimalista', 'socrático', 'académico', 'narrativo', 'analítico', 'empático', 'radical'];
@@ -62,5 +62,5 @@ export function composePrompt(blocks) {
 
 /** Texto compacto de una criatura para mostrarlo al Juez (siempre dentro de etiquetas, como datos). */
 export function blocksForJudge(blocks) {
-  return normBlocks(blocks).map((b) => `[${b.title}] ${b.content.replace(/\s+/g, ' ')}`).join('\n');
+  return normBlocks(blocks).map((b) => { const t = b.content.replace(/\s+/g, ' '); return `[${b.title}] ${t.length > 900 ? t.slice(0, 900) + ' […]' : t}`; }).join('\n');
 }

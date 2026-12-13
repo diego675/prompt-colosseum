@@ -4,6 +4,9 @@ import { createWar, SPEEDS, SIZES } from './war.js';
 import { mountUI } from './ui.js';
 import { initViewer } from './viewer.js';
 import { icon, hydrateIcons } from './icons.js';
+import { getCfg, setCfg } from './config.js';
+import { openSettings } from './settings.js';
+import { sfx } from './sfx.js';
 import { showChampion, fromWar, fromToken } from './champion.js';
 
 hydrateIcons();
@@ -13,8 +16,8 @@ initViewer();
 setNoticeHandler((m) => ui.notice(m, false));
 
 const EXAMPLES = ['Quiero vender zapatos por Instagram', 'Ayúdame a aprender inglés en 3 meses', 'Resumir contratos legales para no abogados'];
-let size = Number(store.get('pcol_size')) || 100;
-let speed = store.get('pcol_speed') || 'normal';
+let size = Number(getCfg().size) || 100;
+let speed = getCfg().speed || 'normal';
 if (!SIZES.includes(size)) size = 100;
 if (!SPEEDS[speed]) speed = 'normal';
 
@@ -26,11 +29,11 @@ const sizeItems = SIZES.map((n) => [n, String(n)]);
 const speedItems = Object.entries(SPEEDS).map(([k, v]) => [k, v.name]);
 const hintText = () => { const mins = { epico: 1.7, normal: 0.9, turbo: 0.3 }[speed] * size / 20; return `Dura unos ${Math.max(1, Math.round(mins))} min con velocidad ${SPEEDS[speed].name}. Se guarda solo: puedes pausar o cerrar y reanudar.`; };
 function drawControls() {
-  seg($('#segSize'), sizeItems, () => size, (v) => { size = v; store.set('pcol_size', String(v)); });
-  seg($('#segSpeed'), speedItems, () => speed, (v) => { speed = v; store.set('pcol_speed', v); $('#goHint').textContent = hintText(); if (war.state) war.setSpeed(v); drawHudSpeed(); });
+  seg($('#segSize'), sizeItems, () => size, (v) => { size = v; setCfg({ size: v }); });
+  seg($('#segSpeed'), speedItems, () => speed, (v) => { speed = v; setCfg({ speed: v }); $('#goHint').textContent = hintText(); if (war.state) war.setSpeed(v); drawHudSpeed(); });
   $('#goHint').textContent = hintText();
 }
-function drawHudSpeed() { seg($('#segSpeed2'), speedItems, () => (war.state ? war.state.speed : speed), (v) => { speed = v; store.set('pcol_speed', v); war.setSpeed(v); drawControls(); }); }
+function drawHudSpeed() { seg($('#segSpeed2'), speedItems, () => (war.state ? war.state.speed : speed), (v) => { speed = v; setCfg({ speed: v }); war.setSpeed(v); drawControls(); }); }
 drawControls(); drawHudSpeed();
 
 const ex = $('#examples');
@@ -42,11 +45,12 @@ $('#goBtn').addEventListener('click', () => {
   if (war.running && !confirm('Ya hay una guerra en marcha. ¿Empezar otra?')) return;
   lock(true);
   drawHudSpeed();
-  war.start(idea, size, speed);
+  war.start(idea, size, speed, getCfg());
   setTimeout(() => $('#hud').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
 });
 function lock(on) { $('#idea').disabled = on; $('#goBtn').disabled = on; }
 
+$('#cfgBtn').addEventListener('click', () => openSettings({ onClear: () => { war.reset(); lock(false); toast('Guerra guardada borrada'); } }));
 $('#pauseBtn').addEventListener('click', () => {
   const st = war.state;
   if (!st) return;
@@ -65,7 +69,8 @@ war.on((type) => {
   if (type === 'reset') { $('#campeon').hidden = true; lock(false); }
   if (type === 'done') {
     const st = war.state, c = war.getCreature(st.final.id);
-    showChampion(fromWar(st, c), { celebrate: !st._seen });
+    showChampion(fromWar(st, c), { celebrate: !st._seen, getCreature: war.getCreature });
+    if (!st._seen) sfx.win();
     st._seen = true;
     lock(false);
   }

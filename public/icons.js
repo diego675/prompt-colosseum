@@ -44,6 +44,17 @@ const ICONS = {
   heart: [P('M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z')],
   eye: [P('M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'), C(12, 12, 3)],
   x: [P('M6 6l12 12'), P('M18 6 6 18')],
+  megaphone: [P('M3 11v2a1 1 0 0 0 1 1h2l7 4V6L6 10H4a1 1 0 0 0-1 1z'), P('M16 9a4 4 0 0 1 0 6'), P('M19 6.5a8 8 0 0 1 0 11')],
+  gear: [C(12, 12, 7), C(12, 12, 2.5), P('M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1')],
+  tomb: [P('M6 21V10a6 6 0 0 1 12 0v11z'), P('M3 21h18'), P('M12 8v6'), P('M9.5 10.5h5')],
+  tree: [C(12, 4.5, 2.5), C(5.5, 19, 2.5), C(18.5, 19, 2.5), P('M12 7v4'), P('M12 11H5.5v5.5'), P('M12 11h6.5v5.5')],
+  chart: [P('M3 3v18h18'), P('M7 15l4-5 3 3 5-7')],
+  radar: [P('M12 3l8 6-3 10H7L4 9z'), P('M12 12V3'), P('M12 12l8-3'), P('M12 12l-5 7')],
+  volume: [P('M11 5 6 9H3v6h3l5 4V5z'), P('M15.5 9a4 4 0 0 1 0 6'), P('M18.5 6.5a8 8 0 0 1 0 11')],
+  mute: [P('M11 5 6 9H3v6h3l5 4V5z'), P('M16 9l5 6'), P('M21 9l-5 6')],
+  book: [P('M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z'), P('M8 7h7'), P('M8 11h7')],
+  star: [P('M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z')],
+  sliders: [P('M4 7h10'), P('M18 7h2'), P('M4 17h2'), P('M10 17h10'), C(16, 7, 2), C(8, 17, 2)],
 };
 ICONS.analyst = ICONS.search; ICONS.architect = ICONS.bricks; ICONS.examples = ICONS.flask; ICONS.critic = ICONS.scale;
 ICONS.optimizer = ICONS.merge; ICONS.spawner = ICONS.egg; ICONS.battle = ICONS.swords; ICONS.champion = ICONS.trophy; ICONS.health = ICONS.pulse;
@@ -56,7 +67,7 @@ export function icon(name, size = 20, cls = '') {
   svg.setAttribute('height', size);
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-width', '1.8');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
@@ -64,6 +75,7 @@ export function icon(name, size = 20, cls = '') {
   for (const [tag, attrs] of ICONS[name] || ICONS.bricks) {
     const el = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (tag === 'circle' || tag === 'rect' || (tag === 'path' && /z\s*$/i.test(attrs.d || '')) || (tag === 'path' && /z[^a-z]*$/i.test(attrs.d || ''))) { el.setAttribute('fill', 'currentColor'); el.setAttribute('fill-opacity', '.13'); }
     svg.append(el);
   }
   return svg;

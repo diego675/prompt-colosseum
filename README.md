@@ -5,6 +5,13 @@ Escribes una idea (aunque sea mala). Nacen 100 prompts-criatura, cada una con 6 
 los ganadores se cruzan (el hijo hereda los mejores bloques de papá y mamá) hasta que queda **un campeón**,
 que descargas como `.txt`, `.json` y `.md`.
 
+## Novedades de la versión 2
+- **Biblia**: el campeón sale como un prompt de prompt engineer de miles de palabras (Estándar / Largo / Biblia en Configuración).
+- **Batalla por bloques**: radar de ADN, barras de vida, golpes críticos, narrador y sonido sintetizado.
+- **Rareza** (Común, Rara, Épica, Legendaria), **curva de evolución**, **árbol genealógico** del campeón y **cementerio**.
+- **Configuración**: longitud del campeón, tipo de prompt, severidad del Juez, mutación, sonido, animaciones y narrador.
+- Diseño blanco sobrio, sin degradados de colores, con iconos propios.
+
 ## Probarlo ya, sin claves (modo demostración)
 ```
 node dev.mjs        # abre http://localhost:3000

@@ -6,7 +6,7 @@ import { run as examples } from './examples.js';
 
 export async function run(input, ctx) {
   const idea = str(input.idea, 1500);
-  const made = await architect({ idea, analysis: input.analysis, startId: input.startId, count: int(input.count, 1, 8, 5), styles: input.styles }, ctx);
+  const made = await architect({ idea, analysis: input.analysis, startId: input.startId, count: int(input.count, 1, 8, 5), styles: input.styles, kind: str(input.kind, 30) }, ctx);
   let trained = 0;
   try {
     const ex = await examples({ idea, creatures: made.creatures }, ctx);
