@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prompt Colosseum – La guerra de los prompts</title>
+<meta name="description" content="Escribe una idea. 100 prompts pelean 1 contra 1, los perdedores mueren, los ganadores se cruzan y queda un campeón listo para descargar.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio" aria-label="Prompt Colosseum">
+    <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <b>Colosseum</b>
+  </a>
+  <nav class="nav" aria-label="Secciones">
+    <a href="#arena">Arena</a><a href="#batalla">Batalla</a><a href="#cruces">Cruces</a><a href="#historial">Historial</a><a href="#estado">Estado</a>
+  </nav>
+  <span class="pill" id="topPill" title="Estado del sistema"><i class="dot"></i><span id="topPillText">…</span></span>
+</header>
+
+<main>
+  <section class="hero" id="inicio">
+    <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="kicker"><span data-i="swords" data-s="16"></span>100 prompts entran. Solo uno sale.</p>
+        <h1 class="title">PROMPT<br>COLOSSEUM</h1>
+        <p class="subtitle">La guerra de los prompts</p>
+        <p class="lead">Escribe una idea, aunque sea mala. Nacen 100 criaturas hechas de 6 bloques, pelean 1 contra 1, las débiles mueren, las fuertes se cruzan… y queda un campeón listo para usar.</p>
+        <div class="legend-blocks" aria-label="Los 6 bloques del ADN">
+          <span class="c-rol"><i data-i="rol" data-s="14"></i>Rol</span>
+          <span class="c-contexto"><i data-i="contexto" data-s="14"></i>Contexto</span>
+          <span class="c-tarea"><i data-i="tarea" data-s="14"></i>Tarea</span>
+          <span class="c-ejemplos"><i data-i="ejemplos" data-s="14"></i>Ejemplos</span>
+          <span class="c-reglas"><i data-i="reglas" data-s="14"></i>Reglas</span>
+          <span class="c-formato"><i data-i="formato" data-s="14"></i>Formato</span>
+        </div>
+      </div>
+
+      <div class="duel" aria-hidden="true">
+        <div class="stack a"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="clash">VS</div>
+        <div class="stack b"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="stack kid"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
+      </div>
+    </div>
+
+    <div class="launch">
+      <label class="idea-label" for="idea">Tu idea</label>
+      <textarea id="idea" rows="3" maxlength="1500" placeholder="Ej: quiero un prompt para que la IA me ayude a vender zapatos por Instagram"></textarea>
+      <div class="chips" id="examples" aria-label="Ideas de ejemplo"></div>
+      <div class="opts">
+        <div class="opt"><span class="opt-t">Criaturas</span><div class="seg" id="segSize" role="group" aria-label="Número de criaturas"></div></div>
+        <div class="opt"><span class="opt-t">Velocidad</span><div class="seg" id="segSpeed" role="group" aria-label="Velocidad"></div></div>
+      </div>
+      <button class="go" id="goBtn" type="button"><span class="go-in"><span data-i="swords" data-s="26"></span>¡QUE EMPIECE LA GUERRA!</span></button>
+      <p class="hint" id="goHint"></p>
+    </div>
+  </section>
+
+  <section class="hud" id="hud" hidden aria-live="polite">
+    <div class="hud-top">
+      <div class="count"><span class="count-n" id="countN">0</span><span class="count-of" id="countOf">/ 0</span><span class="count-l">Quedan</span></div>
+      <div class="hud-info">
+        <div class="phase"><span class="phase-ic" id="phaseIc"></span><span id="phaseText">Preparando…</span></div>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="hud-meta" id="hudMeta"></div>
+      </div>
+    </div>
+    <div class="notice" id="notice" hidden></div>
+    <div class="hud-btns">
+      <button type="button" class="btn dark" id="pauseBtn"></button>
+      <div class="seg seg-sm" id="segSpeed2" role="group" aria-label="Velocidad"></div>
+      <button type="button" class="btn ghost" id="resetBtn"><span data-i="reset" data-s="18"></span>Nueva guerra</button>
+    </div>
+  </section>
+
+  <section class="champ" id="campeon" hidden></section>
+
+  <section class="sec" id="batalla">
+    <h2 class="h2"><span class="h2-ic c-red" data-i="swords"></span>Batalla en vivo</h2>
+    <div class="stage" id="stage">
+      <div class="stage-empty" id="stageEmpty"><span data-i="swords" data-s="34"></span><p>Aquí pelean las criaturas. Pulsa «¡Que empiece la guerra!».</p></div>
+    </div>
+    <div class="verdict" id="verdict" hidden></div>
+  </section>
+
+  <section class="sec" id="arena">
+    <div class="sec-head">
+      <h2 class="h2"><span class="h2-ic c-tarea" data-i="dna"></span>Arena en vivo</h2>
+      <div class="seg seg-sm" id="segFilter" role="group" aria-label="Filtro"></div>
+    </div>
+    <div class="grid" id="grid"><p class="empty">Todavía no ha nacido nadie.</p></div>
+    <p class="legend"><i class="lg"></i> Toca una criatura para ver sus 6 bloques. Cada barra es la fuerza de un bloque.</p>
+  </section>
+
+  <section class="sec" id="cruces">
+    <h2 class="h2"><span class="h2-ic c-reglas" data-i="merge"></span>Cruces</h2>
+    <div class="cross-list" id="crossList"><p class="empty">Cuando una ronda deja 5 o más ganadores, se cruzan y nacen hijos con bloques de papá y mamá.</p></div>
+  </section>
+
+  <section class="sec" id="historial">
+    <h2 class="h2"><span class="h2-ic c-rol" data-i="list"></span>Historial</h2>
+    <div class="two">
+      <div><h3 class="h3"><span data-i="crown" data-s="16"></span>Las mejores ahora</h3><ol class="rank" id="rank"><li class="empty">Sin datos todavía.</li></ol></div>
+      <div><h3 class="h3"><span data-i="scale" data-s="16"></span>Últimos combates</h3><ul class="feed" id="feed"><li class="empty">Sin combates todavía.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="sec" id="estado">
+    <h2 class="h2"><span class="h2-ic c-formato" data-i="pulse"></span>Estado del sistema</h2>
+    <div class="tiles" id="tiles"></div>
+    <h3 class="h3"><span data-i="server" data-s="16"></span>Los 9 agentes, cada uno funciona solo</h3>
+    <div class="agents" id="agents"></div>
+    <button type="button" class="btn ghost" id="pingBtn"><span data-i="reset" data-s="18"></span>Comprobar ahora</button>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Prompt Colosseum · las claves del modelo viven solo en el servidor · tu guerra se guarda en tu navegador.</p>
+</footer>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+  <div class="viewer-bg" id="viewerBg"></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "prompt-lab-colosseum",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prompt Colosseum: 100 prompts pelean como criaturas hasta que queda un campeón descargable.",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "check": "node --check dev.mjs && for f in api/*.js api/_lib/*.js; do node --check $f || exit 1; done"
+  },
+  "engines": { "node": ">=18" }
+}
