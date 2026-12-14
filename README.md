@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="Prompt Colosseum" width="100%"></p>
+
 # ⚔️ Prompt Colosseum — La guerra de los prompts
 
 Escribes una idea (aunque sea mala). Nacen 100 prompts-criatura, cada una con 6 bloques de ADN
@@ -16,6 +18,11 @@ que descargas como `.txt`, `.json` y `.md`.
 - **Predicciones:** antes de cada combate eliges quién gana y llevas tu marcador de olfato.
 - **Logros** (9), **Salón de la fama** que guarda tus campeones entre guerras, y **evolución de cada bloque**.
 - **K.O.** con sacudida, cuenta atrás para revelar al campeón y animaciones de entrada.
+
+## Cómo funciona
+![Del caos al campeón](assets/bracket.png)
+
+![El ADN de un prompt](assets/dna.png)
 
 ## Probarlo ya, sin claves (modo demostración)
 ```
