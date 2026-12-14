@@ -14,7 +14,10 @@ export function h(tag, props = {}, ...kids) {
   return e;
 }
 export const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let tw = null; const pend = new Map(); let tid = 0;
+try { tw = new Worker('./timer-worker.js'); tw.onmessage = (e) => { const r = pend.get(e.data); if (r) { pend.delete(e.data); r(); } }; } catch { tw = null; }
+// Usa un hilo aparte para que el temporizador no se frene con la pestaña oculta.
+export const sleep = (ms) => new Promise((r) => { if (!tw) return setTimeout(r, ms); const id = ++tid; pend.set(id, r); tw.postMessage({ id, ms }); });
 export const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 export const round1 = (n) => Math.round(n * 10) / 10;
 export const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

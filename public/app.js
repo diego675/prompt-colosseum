@@ -2,6 +2,7 @@ import { $, h, clear, toast, store } from './util.js';
 import { call, agentStatus, setNoticeHandler } from './api.js';
 import { createWar, SPEEDS, SIZES } from './war.js';
 import { mountUI } from './ui.js';
+import { keepAlive } from './keepalive.js';
 import { initViewer } from './viewer.js';
 import { icon, hydrateIcons } from './icons.js';
 import { getCfg, setCfg } from './config.js';
@@ -13,6 +14,7 @@ import { showChampion, fromWar, fromToken } from './champion.js';
 
 hydrateIcons();
 const war = createWar();
+keepAlive(war);
 const ui = mountUI(war);
 initViewer();
 setNoticeHandler((m) => ui.notice(m, false));
