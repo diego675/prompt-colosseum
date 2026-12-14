@@ -175,3 +175,12 @@ drawHof(openEntry);
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.05 });
   document.querySelectorAll('.sec').forEach((el) => io.observe(el));
 })();
+
+// Inclinación suave del duelo del héroe al mover el puntero
+(() => {
+  const d = $('.duel');
+  if (!d || matchMedia('(pointer: coarse)').matches || !getCfg().motion) return;
+  const hero = $('#inicio');
+  hero.addEventListener('pointermove', (e) => { const r = d.getBoundingClientRect(); const x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight; d.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`); d.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`); });
+  hero.addEventListener('pointerleave', () => { d.style.setProperty('--ry', '0deg'); d.style.setProperty('--rx', '0deg'); });
+})();

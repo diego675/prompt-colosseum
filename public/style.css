@@ -469,3 +469,88 @@ html.calm *,html.calm *::before,html.calm *::after{animation-duration:.01ms!impo
 .rv-n.big{color:#ffd75a;text-shadow:0 0 80px #f5b301aa}
 @keyframes rvpop{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
 .btn.pb-btn{font-size:18px}
+
+/* ═════════ v4: blanco y negro, sobrio y profesional ═════════ */
+:root{
+  --c-rol:#0a0f1f;--c-contexto:#2f3650;--c-tarea:#596079;--c-ejemplos:#858ca3;--c-reglas:#aeb4c6;--c-formato:#d2d6e2;
+  --accent:#0a0f1f;--accent2:#596079;--gold:#0a0f1f;--gold2:#2f3650;--green:#0a0f1f;--red:#0a0f1f;--blue:#596079;
+}
+body{background:#fff}
+.mesh i{filter:blur(80px)}
+.mesh i:nth-child(1),.mesh i:nth-child(3){background:#e8eaf2;opacity:.9}.mesh i:nth-child(2),.mesh i:nth-child(4){background:#f1f2f7;opacity:1}
+.mesh::after{content:"";position:absolute;left:0;right:0;height:140px;top:-140px;background:linear-gradient(180deg,transparent,#0a0f1f0f,transparent);animation:scan 7s linear infinite}
+@keyframes scan{to{transform:translateY(900px)}}
+.kicker .ic,.subtitle{color:var(--ink)}
+.subtitle{font-weight:900;letter-spacing:-.02em;border-bottom:4px solid var(--ink);padding-bottom:2px}
+.title{text-shadow:none}
+/* iconos de bloque: ficha blanca con borde del tono del bloque */
+.ti,.b-ic,.legend-blocks i{background:#fff;color:var(--ink);border:2px solid var(--c)}
+.legend-blocks span{background:#fff;border:1px solid var(--line2)}
+.cb{background:color-mix(in srgb,var(--c) 14%,#fff);border:2px solid var(--c);color:var(--ink)}
+.brick{background:color-mix(in srgb,var(--c) 9%,#fff);border-color:var(--line);border-left-color:var(--c)}
+.pips i{border-color:var(--line2)}
+.f-lab .ic{color:var(--ink)}
+.lg{background:linear-gradient(90deg,var(--c-rol) 0 16%,var(--c-contexto) 16% 33%,var(--c-tarea) 33% 50%,var(--c-ejemplos) 50% 66%,var(--c-reglas) 66% 83%,var(--c-formato) 83%)}
+/* rarezas en escala de grises */
+.cr.r0,.fighter.r0{--rc:#d2d6e2}.cr.r1,.fighter.r1{--rc:#aeb4c6}.cr.r2,.fighter.r2{--rc:#596079}.cr.r3,.fighter.r3{--rc:#0a0f1f}
+.cr.r3{box-shadow:0 0 0 1px #0a0f1f,0 10px 26px #0a0f1f22;background:#fff}
+.cr.r2{background:#fff}
+.cr.r3 .cr-sc{background:var(--ink);color:#fff}.cr.r2 .cr-sc{background:#596079;color:#fff}.cr.r1 .cr-sc{background:#e3e6f0}
+.rank li button.r3{border-color:var(--ink)}.rank li button.r2{border-color:#596079}
+/* batalla */
+.vs{box-shadow:0 0 0 5px #fff,0 0 0 8px var(--ink),0 10px 30px #0a0f1f55}
+.hp i{background:linear-gradient(90deg,#0a0f1f,#596079)}
+.fighter.win{border-color:var(--ink);box-shadow:0 0 0 4px #0a0f1f1f,0 20px 50px #0a0f1f40}
+.fighter.lose .hp i{background:#c4c9d8}
+.mark,.fighter.win .mark,.fighter.lose .mark{color:var(--ink)}
+.fighter.lose .mark{color:var(--mute)}
+.rd-a{fill:#0a0f1f26;stroke:#0a0f1f}.rd-b{fill:#aeb4c633;stroke:#596079;stroke-dasharray:5 3}
+.rd-key .ka{color:var(--ink)}.rd-key .kb{color:#596079}
+.rd-dot{stroke:#fff}
+.tug.crit::after{background:var(--ink)}
+.tug.lead-a .tb.a i,.tug.lead-b .tb.b i{background:var(--ink)}
+.ko{color:var(--ink);text-shadow:0 4px 0 #fff,0 10px 40px #0a0f1f55}
+.narr,.narr.hot,.narr.bad{background:#f5f6fb;border-color:var(--line2)}.narr .ic,.narr.hot .ic,.narr.bad .ic{color:var(--ink)}
+.narr.hot{background:#fff;border-color:var(--ink)}
+.badge.l-fácil,.badge.l-medio,.badge.l-difícil,.badge.l-trampa,.badge.warn{background:#fff;color:var(--ink);border-color:var(--line2)}
+.badge.l-trampa{background:var(--ink);color:#fff;border-color:var(--ink)}.badge.dq{background:var(--ink)}
+.notice,.notice.err{background:#f5f6fb;border:1px solid var(--ink);color:var(--ink)}
+.cr.hot{border-color:var(--ink);box-shadow:0 0 0 4px #0a0f1f1a}
+.cr.dead::after{filter:grayscale(1) brightness(.3)}
+.pb-q.good,.pb-q.bad{color:var(--ink)}
+.cross h4 b,.feed .w,.s-hist .w{color:var(--ink)}.s-hist .l{color:var(--mute)}
+.arrow{color:var(--ink)}
+.dot.on{background:var(--ink);box-shadow:0 0 0 4px #0a0f1f22}.dot.demo{background:var(--mute);box-shadow:0 0 0 4px #5d667c22}.dot.off{background:#c4c9d8}
+/* gráficos */
+.ev-avg{stroke:#596079}.ev-best{stroke:#0a0f1f}
+.ev-key .k2::before{background:#596079}
+.evo .ev-line:not(.ev-best):not(.ev-avg){stroke-dasharray:none}
+.ev-key .kb::before{background:var(--c)}
+.tr-node.root rect{stroke:var(--ink)}.tr-node.root .tr-sc{fill:#c4c9d8}
+/* campeón */
+.champ-card{background:var(--ink);box-shadow:0 30px 80px #0a0f1f44}
+.champ-in{background:radial-gradient(700px 300px at 50% 0,#eef0f7,transparent 70%),#fff}
+.trophy{background:var(--ink);color:#fff}
+.btn.gold{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.gold:hover{background:#1b2140}
+.confetti,.confetti:nth-child(3n),.confetti:nth-child(3n+1){background:#0a0f1f}.confetti:nth-child(2n){background:#aeb4c6}.confetti:nth-child(5n){background:#e3e6f0;outline:1px solid #c4c9d8}
+.ach.on{border-color:var(--ink);box-shadow:0 6px 18px #0a0f1f1a}.ach.on .ach-ic{color:#fff}
+.hof{background:#fff}.hof:hover{border-color:var(--ink);box-shadow:0 10px 30px #0a0f1f22}.hof-ic{color:#fff}
+.reveal{background:radial-gradient(circle at 50% 45%,#1b2140,#05070f)}.rv-t{color:#c4c9d8}.rv-n.big{color:#fff;text-shadow:0 0 80px #fff6}
+.tomb-ic,.ag-ic{background:#eef0f7;color:var(--ink)}.ag.ok .ag-ic{background:var(--ink);color:#fff}.ag.bad .ag-ic{background:#e3e6f0;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+textarea:focus{border-color:var(--ink);box-shadow:0 0 0 5px #0a0f1f14}
+:focus-visible{outline-color:var(--ink)}
+.bar i{background:linear-gradient(90deg,#0a0f1f,#596079);background-size:200% 100%}
+.go{animation:ring 2.6s ease-out infinite}
+@keyframes ring{70%{box-shadow:0 0 0 14px transparent,0 12px 30px #0a0f1f33}100%{box-shadow:0 0 0 0 transparent,0 12px 30px #0a0f1f33}}
+.go{box-shadow:0 0 0 0 #0a0f1f55,0 12px 30px #0a0f1f33}
+.go-in{position:relative;overflow:hidden}
+.go-in::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,#ffffff40,transparent);transform:skewX(-20deg);animation:sheen 3.6s ease-in-out infinite}
+@keyframes sheen{0%,55%{left:-80px}100%{left:120%}}
+.h2{position:relative}
+.js .sec .h2::after{content:"";position:absolute;left:58px;bottom:-8px;height:4px;width:0;background:var(--ink);border-radius:4px;transition:width .9s .2s cubic-bezier(.2,.9,.3,1)}
+.js .sec.in .h2::after{width:64px}
+.duel{transition:transform .25s ease-out;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.stack i{box-shadow:inset 0 -3px 0 #0a0f1f26,0 2px 6px #0a0f1f14}
+.stack i:nth-child(n+3){color:#fff}

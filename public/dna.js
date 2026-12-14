@@ -1,12 +1,12 @@
 // ADN en el cliente: mismos 6 bloques y colores que el servidor.
 import { round1 } from './util.js';
 export const BLOCKS = [
-  { key: 'rol', title: 'ROL', color: '#ff8a1f' },
-  { key: 'contexto', title: 'CONTEXTO', color: '#b79cff' },
-  { key: 'tarea', title: 'TAREA', color: '#7b3fe4' },
-  { key: 'ejemplos', title: 'EJEMPLOS', color: '#d63cff' },
-  { key: 'reglas', title: 'REGLAS', color: '#2ee59d' },
-  { key: 'formato', title: 'FORMATO', color: '#3b9eff' },
+  { key: 'rol', title: 'ROL', color: '#0a0f1f' },
+  { key: 'contexto', title: 'CONTEXTO', color: '#2f3650' },
+  { key: 'tarea', title: 'TAREA', color: '#596079' },
+  { key: 'ejemplos', title: 'EJEMPLOS', color: '#858ca3' },
+  { key: 'reglas', title: 'REGLAS', color: '#aeb4c6' },
+  { key: 'formato', title: 'FORMATO', color: '#d2d6e2' },
 ];
 export const KEYS = BLOCKS.map((b) => b.key);
 export const colorOf = (key) => BLOCKS.find((b) => b.key === key)?.color || '#888';
