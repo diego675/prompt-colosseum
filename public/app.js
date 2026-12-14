@@ -7,6 +7,8 @@ import { icon, hydrateIcons } from './icons.js';
 import { getCfg, setCfg } from './config.js';
 import { openSettings } from './settings.js';
 import { sfx } from './sfx.js';
+import { mountAchievements, mountPredictions, saveToHof, drawHof } from './systems.js';
+import { sleep } from './util.js';
 import { showChampion, fromWar, fromToken } from './champion.js';
 
 hydrateIcons();
@@ -67,13 +69,7 @@ seg($('#segFilter'), filters, () => flt, (v) => { flt = v; ui.setFilter(v); });
 war.on((type) => {
   if (type === 'init') { const st = war.state; if (st) { $('#idea').value = st.idea; lock(true); size = st.size; } }
   if (type === 'reset') { $('#campeon').hidden = true; lock(false); }
-  if (type === 'done') {
-    const st = war.state, c = war.getCreature(st.final.id);
-    showChampion(fromWar(st, c), { celebrate: !st._seen, getCreature: war.getCreature });
-    if (!st._seen) sfx.win();
-    st._seen = true;
-    lock(false);
-  }
+  if (type === 'done') finish();
 });
 
 // ── Estado del sistema ──
@@ -128,3 +124,54 @@ if (!route()) {
   }
 }
 addEventListener('hashchange', () => { if (!route()) $('#campeon').hidden = !(war.state && war.state.phase === 'done'); });
+
+mountAchievements(war);
+mountPredictions(war);
+
+async function finish() {
+  const st = war.state, c = war.getCreature(st.final.id);
+  const fresh = !st._seen;
+  st._seen = true;
+  lock(false);
+  if (fresh) {
+    saveToHof({ date: st.startedAt, idea: st.idea, id: c.id, score: st.final.score, words: st.final.words || 0, startScore: c.startScore, wins: c.wins, gen: c.gen, blocks: c.blocks.map((b) => ({ key: b.key, content: b.content, strength: b.strength })), txt: st.pack.txt, json: st.pack.json, md: st.pack.md, token: st.pack.token });
+    drawHof(openEntry);
+    if (getCfg().motion && st.speed !== 'turbo') await reveal(c.id, st.final.score);
+    sfx.win();
+  }
+  showChampion(fromWar(st, c), { celebrate: fresh, getCreature: war.getCreature });
+}
+
+async function reveal(id, score) {
+  const ov = $('#reveal'), n = $('#rvN'), t = $('#rvT');
+  ov.hidden = false; ov.classList.add('on');
+  t.textContent = 'EL CAMPEÓN ES…';
+  for (const k of ['3', '2', '1']) { n.textContent = k; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); sfx.hit(); await sleep(650); }
+  n.textContent = `#${id}`; t.textContent = `${score.toFixed(1)} / 10`; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop', 'big'); sfx.win();
+  await sleep(1500);
+  ov.classList.remove('on'); await sleep(350); ov.hidden = true; n.classList.remove('big');
+}
+
+function openEntry(e) {
+  showChampion({ id: e.id, score: e.score, startScore: e.startScore, wins: e.wins, gen: e.gen, parents: null, idea: e.idea, blocks: e.blocks, txt: e.txt, json: e.json, md: e.md, token: e.token, words: e.words }, { celebrate: true });
+}
+drawHof(openEntry);
+
+// Título con entrada letra a letra y secciones que aparecen al hacer scroll
+(() => {
+  const t = $('.title');
+  if (t && !getCfg().motion === false) {
+    t.setAttribute('aria-label', 'PROMPT COLOSSEUM');
+    let i = 0;
+    [...t.childNodes].forEach((nd) => {
+      if (nd.nodeType !== 3) return;
+      const frag = document.createDocumentFragment();
+      [...nd.textContent].forEach((ch) => { frag.append(h('span', { class: 'ch', 'aria-hidden': 'true', vars: { '--i': String(i++) }, text: ch })); });
+      nd.replaceWith(frag);
+    });
+  }
+  if (!('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('js');
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.05 });
+  document.querySelectorAll('.sec').forEach((el) => io.observe(el));
+})();

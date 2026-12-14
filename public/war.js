@@ -10,6 +10,7 @@ export const SIZES = [100, 48, 24];
 const LEVELS = ['fácil', 'medio', 'difícil', 'trampa'];
 
 export function createWar() {
+  let predRes = null;
   let s = null, running = false, paused = false, gen = 0;
   const subs = new Set();
   const emit = (type, data) => subs.forEach((f) => { try { f(type, data); } catch (e) { console.error(e); } });
@@ -134,6 +135,9 @@ export function createWar() {
         await gate();
         const batch = s.queue.slice(0, 3);
         emit('pending', { pair: batch[0], challenge: s.challenge });
+        if (s.cfg.predict && s.speed !== 'turbo') await new Promise((r) => { predRes = r; setTimeout(r, s.speed === 'epico' ? 4500 : 2600); });
+        predRes = null;
+        await gate();
         const res = await call('battle', { idea: s.idea, challenge: s.challenge, round: s.round, strictness: s.cfg.strictness, pairs: batch.map(([a, b]) => ({ a: slim(get(a)), b: slim(get(b)) })) });
         s.judge = res.judge;
         s.queue.splice(0, batch.length);
@@ -145,7 +149,8 @@ export function createWar() {
       s.queue = null;
       persist(true);
       const aliveNow = alive();
-      s.curve.push({ round: s.round, best: Math.max(...aliveNow.map((c) => c.score)), avg: round1(aliveNow.reduce((n, c) => n + c.score, 0) / aliveNow.length), alive: aliveNow.length });
+      const avgBlocks = Object.fromEntries(KEYS.map((k) => [k, round1(aliveNow.reduce((n, c) => n + (c.blocks.find((b) => b.key === k)?.strength || 0), 0) / aliveNow.length)]));
+      s.curve.push({ blocks: avgBlocks, round: s.round, best: Math.max(...aliveNow.map((c) => c.score)), avg: round1(aliveNow.reduce((n, c) => n + c.score, 0) / aliveNow.length), alive: aliveNow.length });
       emit('roundEnd');
     }
   }
@@ -216,6 +221,7 @@ export function createWar() {
     get paused() { return paused; },
     get running() { return running; },
     getCreature: (id) => (s ? get(id) : null),
+    predicted() { if (predRes) predRes(); },
     start(idea, size, speed, cfg = {}) {
       gen++; running = false; paused = false;
       s = { v: 2, cfg: { length: 'biblia', strictness: 'normal', mutation: 'media', kind: 'general', ...cfg }, curve: [], idea, size, speed, phase: 'analyst', phaseDetail: '', analysis: null, creatures: [], nextId: 1, round: 0, queue: null, bye: null, winners: [], challenge: null, roundTotal: 0, crossings: [], feed: [], battles: 0, judge: '', demo: false, final: null, pack: null, error: '', startedAt: Date.now() };

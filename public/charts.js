@@ -70,3 +70,19 @@ export function lineage(getCreature, rootId, maxDepth = 3) {
   });
   return svg;
 }
+
+/** Fuerza media de cada bloque entre las criaturas vivas, ronda a ronda. */
+export function blockEvolution(curve) {
+  const W = 320, H = 150, pl = 28, pr = 8, pt = 10, pb = 22;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'evo', role: 'img', 'aria-label': 'Evolución de cada bloque' });
+  const all = curve.filter((c) => c.blocks).flatMap((c) => KEYS.map((k) => c.blocks[k]));
+  const lo = all.length ? Math.max(0, Math.floor(Math.min(...all)) - 1) : 0, hi = all.length ? Math.min(10, Math.ceil(Math.max(...all)) + 1) : 10;
+  for (const v of [lo, (lo + hi) / 2, hi]) { const y = pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo || 1)); svg.append(s('line', { x1: pl, x2: W - pr, y1: y, y2: y, class: 'ev-grid' }), s('text', { x: pl - 6, y: y + 3, 'text-anchor': 'end', class: 'ev-t' }, String(v))); }
+  const rows = curve.filter((c) => c.blocks);
+  if (!rows.length) return svg;
+  const X = (i) => pl + (rows.length === 1 ? 0 : ((W - pl - pr) * i) / (rows.length - 1));
+  const Y = (v) => pt + (H - pt - pb) * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo || 1));
+  KEYS.forEach((k) => svg.append(s('polyline', { points: rows.map((c, i) => `${X(i)},${Y(c.blocks[k])}`).join(' '), class: 'ev-line', stroke: colorOf(k), 'stroke-width': 2.2 })));
+  rows.forEach((c, i) => svg.append(s('text', { x: X(i), y: H - 6, 'text-anchor': 'middle', class: 'ev-t' }, `R${c.round}`)));
+  return svg;
+}

@@ -3,7 +3,7 @@ import { h, $, clear, fmt1, sleep, clamp } from './util.js';
 import { BLOCKS, colorOf, rarity, titleOf } from './dna.js';
 import { openViewer } from './viewer.js';
 import { icon } from './icons.js';
-import { radar, evolution } from './charts.js';
+import { radar, evolution, blockEvolution } from './charts.js';
 import { getCfg } from './config.js';
 import { sfx } from './sfx.js';
 
@@ -50,7 +50,8 @@ export function mountUI(war) {
   function count() {
     const st = S();
     const total = st ? st.creatures.length : 0;
-    $('#countN').textContent = String(total - dead.size);
+    const nowN = String(total - dead.size), cn = $('#countN');
+    if (cn.textContent !== nowN) { cn.textContent = nowN; cn.classList.remove('tick'); void cn.offsetWidth; cn.classList.add('tick'); }
     $('#countOf').textContent = `/ ${total}`;
     let p = 0;
     if (st) {
@@ -179,6 +180,8 @@ export function mountUI(war) {
     st.classList.add('done');
     st.querySelectorAll('.f-sc').forEach((n, i) => { n.textContent = fmt1(i === 0 ? ev.scoreA : ev.scoreB); });
     w.classList.add('win'); l.classList.add('lose');
+    st.append(h('div', { class: 'ko', text: ev.cheat ? 'DESCALIFICADA' : 'K.O.' }));
+    st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
     w.querySelector('.mark').append(icon('trophy', 16), 'GANA');
     l.querySelector('.mark').append(icon('skull', 16), 'MUERE');
     sfx.ko();
@@ -231,8 +234,10 @@ export function mountUI(war) {
   }
   function evo() {
     const st = S(), box = clear($('#evo'));
-    if (!st || !st.curve || !st.curve.length) { box.append(h('p', { class: 'empty', text: 'La curva aparece cuando termina la primera ronda.' })); return; }
+    if (!st || !st.curve || !st.curve.length) { clear($('#evo2')); box.append(h('p', { class: 'empty', text: 'La curva aparece cuando termina la primera ronda.' })); return; }
     box.append(evolution(st.curve), h('div', { class: 'ev-key' }, h('span', { class: 'k1', text: 'Mejor criatura' }), h('span', { class: 'k2', text: 'Media de las vivas' })));
+    const b2 = clear($('#evo2'));
+    b2.append(blockEvolution(st.curve), h('div', { class: 'ev-key wrap' }, BLOCKS.map((bl) => h('span', { class: 'kb', vars: { '--c': bl.color } }, bl.title))));
   }
   function tombs() {
     const st = S(), box = clear($('#tombs'));

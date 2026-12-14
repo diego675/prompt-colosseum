@@ -12,6 +12,11 @@ que descargas como `.txt`, `.json` y `.md`.
 - **Configuración**: longitud del campeón, tipo de prompt, severidad del Juez, mutación, sonido, animaciones y narrador.
 - Diseño blanco sobrio, sin degradados de colores, con iconos propios.
 
+## Versión 3
+- **Predicciones:** antes de cada combate eliges quién gana y llevas tu marcador de olfato.
+- **Logros** (9), **Salón de la fama** que guarda tus campeones entre guerras, y **evolución de cada bloque**.
+- **K.O.** con sacudida, cuenta atrás para revelar al campeón y animaciones de entrada.
+
 ## Probarlo ya, sin claves (modo demostración)
 ```
 node dev.mjs        # abre http://localhost:3000

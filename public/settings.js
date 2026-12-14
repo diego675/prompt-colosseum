@@ -29,6 +29,7 @@ export function openSettings({ onClear } = {}) {
     group('Mutación', 'Más mutación = más cruces y más hijos por ronda, con más variación.', [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], 'mutation'),
     toggle('Sonido', 'Choques, KO y fanfarria sintetizados en tu navegador.', 'sound'),
     toggle('Animaciones', 'Desactívalas si tu móvil va justo o prefieres calma.', 'motion'),
+    toggle('Predicciones', 'Antes de cada combate eliges quién gana y llevas tu marcador de olfato.', 'predict'),
     toggle('Narrador', 'Comentarios en vivo: golpes críticos, sorpresas y rachas.', 'narrator'),
     h('div', { class: 'cfg' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => { if (confirm('¿Borrar la guerra guardada en este navegador?')) onClear && onClear(); } }, icon('reset', 18), 'Borrar guerra guardada')));
 }
