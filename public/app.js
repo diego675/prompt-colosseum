@@ -75,6 +75,13 @@ war.on((type) => {
 // ── Estado del sistema ──
 let ms = null, health = null;
 function tile(label, value) { return h('div', { class: 'tile' }, h('b', { text: value }), h('span', { text: label })); }
+function modelsTile() {
+  const ms2 = health && health.models ? health.models : [];
+  const box = h('div', { class: 'chips' });
+  if (!ms2.length) box.append(h('span', { class: 'chip', text: health ? 'Ninguno (modo demo)' : '—' }));
+  for (const m of ms2) box.append(h('span', { class: 'chip' }, m.model, h('small', { text: m.role || '' })));
+  return h('div', { class: 'tile wide' }, box, h('span', { text: 'Modelos conectados' }));
+}
 const AGENTS = [['analyst', 'Reclutador'], ['architect', 'Creador'], ['examples', 'Entrenador'], ['critic', 'Juez'], ['optimizer', 'Cruzador'], ['spawner', 'Nacimientos'], ['battle', 'Batalla'], ['champion', 'Campeón'], ['health', 'Árbitro']];
 function drawStatus() {
   const st = war.state;
@@ -83,7 +90,7 @@ function drawStatus() {
   t.append(
     tile('Sistema', health ? (online ? 'En línea' : 'Caído') : 'Comprobando…'),
     tile('Modo', health ? (health.mode === 'demo' ? 'Demostración' : 'En vivo') : '—'),
-    tile('Modelos', health && health.models.length ? health.models.map((m) => m.model).join(' + ') : health ? 'Ninguno (demo)' : '—'),
+    modelsTile(),
     tile('Respuesta', ms == null ? '—' : `${ms} ms`),
     tile('Batallas', String(st ? st.battles : 0)),
     tile('Criaturas vivas', st ? String(st.creatures.filter((c) => c.alive).length) : '0'),
